@@ -1,0 +1,470 @@
+{
+  "version": 1,
+  "routines": {
+    "mon": {
+      "day": "mon",
+      "title": "등 A (넓이) + 이두",
+      "exercises": [
+        {
+          "id": "mon-1",
+          "name": "와이드 랫풀다운",
+          "sets": 4,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 90,
+          "memo": "패드 3칸 / 2세트부터 스트랩 / 어깨 하강 먼저",
+          "isMain": true
+        },
+        {
+          "id": "mon-2",
+          "name": "어시스트 풀업 / 맥그립 랫풀다운",
+          "sets": 3,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 90,
+          "memo": "본세트 스트랩 착용"
+        },
+        {
+          "id": "mon-3",
+          "name": "케이블 암풀다운",
+          "sets": 3,
+          "repRange": [
+            12,
+            15
+          ],
+          "restSec": 45,
+          "memo": "로프, 도르래 최상단"
+        },
+        {
+          "id": "mon-4",
+          "name": "인클라인 덤벨 컬",
+          "sets": 3,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 45,
+          "memo": "벤치 45도"
+        }
+      ]
+    },
+    "tue": {
+      "day": "tue",
+      "title": "윗가슴 + 측면 어깨",
+      "exercises": [
+        {
+          "id": "tue-1",
+          "name": "인클라인 덤벨(머신) 프레스",
+          "sets": 4,
+          "repRange": [
+            8,
+            12
+          ],
+          "restSec": 90,
+          "memo": "윗가슴 타겟",
+          "isMain": true
+        },
+        {
+          "id": "tue-2",
+          "name": "머신 체스트 프레스",
+          "sets": 3,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 90,
+          "memo": ""
+        },
+        {
+          "id": "tue-3",
+          "name": "펙덱 플라이",
+          "sets": 3,
+          "repRange": [
+            12,
+            15
+          ],
+          "restSec": 45,
+          "memo": ""
+        },
+        {
+          "id": "tue-4",
+          "name": "덤벨 사이드 레터럴 레이즈",
+          "sets": 4,
+          "repRange": [
+            15,
+            20
+          ],
+          "restSec": 45,
+          "memo": "반동 최소화, 고반복"
+        }
+      ]
+    },
+    "wed": {
+      "day": "wed",
+      "title": "하체 + 후면 사슬·코어",
+      "exercises": [
+        {
+          "id": "wed-1",
+          "name": "스미스(핵) 스쿼트",
+          "sets": 4,
+          "repRange": [
+            8,
+            10
+          ],
+          "restSec": 90,
+          "memo": "상체 회복 버퍼 + 대사량 유지",
+          "isMain": true
+        },
+        {
+          "id": "wed-2",
+          "name": "레그 프레스",
+          "sets": 3,
+          "repRange": [
+            12,
+            12
+          ],
+          "restSec": 90,
+          "memo": ""
+        },
+        {
+          "id": "wed-3",
+          "name": "덤벨/바벨 루마니안 데드리프트",
+          "sets": 3,
+          "repRange": [
+            10,
+            10
+          ],
+          "restSec": 45,
+          "memo": "후면 사슬·기립근"
+        },
+        {
+          "id": "wed-4",
+          "name": "행잉 니레이즈",
+          "sets": 3,
+          "repRange": [
+            12,
+            12
+          ],
+          "restSec": 45,
+          "memo": ""
+        }
+      ],
+      "altTitle": "하체 (가슴 근육통 대체 모드)",
+      "altExercises": [
+        {
+          "id": "wed-alt-1",
+          "name": "핵스쿼트",
+          "sets": 4,
+          "repRange": [
+            8,
+            10
+          ],
+          "restSec": 90,
+          "memo": "가슴 스트레칭 최소화",
+          "isMain": true
+        },
+        {
+          "id": "wed-alt-2",
+          "name": "레그 프레스",
+          "sets": 3,
+          "repRange": [
+            12,
+            12
+          ],
+          "restSec": 90,
+          "memo": ""
+        },
+        {
+          "id": "wed-alt-3",
+          "name": "라잉/시티드 레그 컬",
+          "sets": 3,
+          "repRange": [
+            12,
+            15
+          ],
+          "restSec": 45,
+          "memo": ""
+        },
+        {
+          "id": "wed-alt-4",
+          "name": "맨몸 백익스텐션",
+          "sets": 2,
+          "repRange": [
+            15,
+            15
+          ],
+          "restSec": 45,
+          "memo": ""
+        },
+        {
+          "id": "wed-alt-5",
+          "name": "크런치 / 레그레이즈 머신",
+          "sets": 3,
+          "repRange": [
+            15,
+            15
+          ],
+          "restSec": 45,
+          "memo": ""
+        }
+      ]
+    },
+    "thu": {
+      "day": "thu",
+      "title": "등 B (두께) + 후면 어깨·이두",
+      "exercises": [
+        {
+          "id": "thu-1",
+          "name": "시티드 케이블 로우",
+          "sets": 4,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 90,
+          "memo": "본세트 스트랩 착용 / 월요일 등과 72시간 간격",
+          "isMain": true
+        },
+        {
+          "id": "thu-2",
+          "name": "체스트 서포트 티바/머신 로우",
+          "sets": 3,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 90,
+          "memo": "본세트 스트랩 착용"
+        },
+        {
+          "id": "thu-3",
+          "name": "리어 델트 플라이 머신",
+          "sets": 3,
+          "repRange": [
+            15,
+            15
+          ],
+          "restSec": 45,
+          "memo": ""
+        },
+        {
+          "id": "thu-4",
+          "name": "해머 컬",
+          "sets": 3,
+          "repRange": [
+            10,
+            12
+          ],
+          "restSec": 45,
+          "memo": ""
+        }
+      ]
+    },
+    "fri": {
+      "day": "fri",
+      "title": "어깨 집중 + 삼두·기립근",
+      "exercises": [
+        {
+          "id": "fri-1",
+          "name": "머신/덤벨 숄더 프레스",
+          "sets": 4,
+          "repRange": [
+            8,
+            12
+          ],
+          "restSec": 90,
+          "memo": "화요일 가슴·어깨와 72시간 간격",
+          "isMain": true
+        },
+        {
+          "id": "fri-2",
+          "name": "케이블 사이드 레터럴 레이즈",
+          "sets": 4,
+          "repRange": [
+            15,
+            15
+          ],
+          "restSec": 60,
+          "memo": ""
+        },
+        {
+          "id": "fri-3",
+          "name": "케이블 트라이셉스 푸시다운",
+          "sets": 3,
+          "repRange": [
+            12,
+            12
+          ],
+          "restSec": 45,
+          "memo": ""
+        },
+        {
+          "id": "fri-4",
+          "name": "오버헤드 케이블 익스텐션",
+          "sets": 3,
+          "repRange": [
+            12,
+            12
+          ],
+          "restSec": 45,
+          "memo": ""
+        },
+        {
+          "id": "fri-5",
+          "name": "맨몸 백익스텐션",
+          "sets": 2,
+          "repRange": [
+            15,
+            15
+          ],
+          "restSec": 45,
+          "memo": "주간 후면 사슬 마무리"
+        }
+      ]
+    },
+    "weekend": {
+      "day": "weekend",
+      "title": "주말 완전 휴식 & 회복 (운동 OFF)",
+      "exercises": []
+    }
+  },
+  "routinesUpdatedAt": 0,
+  "routinesVersion": 2,
+  "workouts": {
+    "2026-12-16:wed": {
+      "key": "2026-12-16:wed",
+      "date": "2026-12-16",
+      "day": "wed",
+      "altMode": false,
+      "exercises": {
+        "wed-1": {
+          "exerciseId": "wed-1",
+          "name": "스미스(핵) 스쿼트",
+          "isMain": true,
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 12,
+              "rir": 3,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 12,
+              "rir": 2,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "rir": 1,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "rir": 0,
+              "done": true
+            }
+          ]
+        },
+        "wed-3": {
+          "exerciseId": "wed-3",
+          "name": "덤벨/바벨 루마니안 데드리프트",
+          "isMain": false,
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 15,
+              "rir": 3,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 9,
+              "rir": 1,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 6,
+              "rir": 0,
+              "done": true
+            }
+          ]
+        },
+        "wed-4": {
+          "exerciseId": "wed-4",
+          "name": "행잉 니레이즈",
+          "isMain": false,
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 13,
+              "rir": 1,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 13,
+              "rir": 1,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 10,
+              "rir": 0,
+              "done": true
+            }
+          ]
+        },
+        "wed-2": {
+          "exerciseId": "wed-2",
+          "name": "레그 프레스",
+          "isMain": false,
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 15,
+              "rir": 2,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 13,
+              "rir": 2,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 12,
+              "rir": 2,
+              "done": true
+            }
+          ]
+        }
+      },
+      "durationSec": 47063,
+      "note": "",
+      "completed": true,
+      "updatedAt": 1797462594186
+    },
+    "2026-12-17:wed": {
+      "key": "2026-12-17:wed",
+      "date": "2026-12-17",
+      "day": "wed",
+      "altMode": false,
+      "exercises": {},
+      "durationSec": 47063,
+      "note": "",
+      "completed": true,
+      "updatedAt": 1797463203882
+    }
+  },
+  "daily": {},
+  "updatedAt": 1797463300517
+}
