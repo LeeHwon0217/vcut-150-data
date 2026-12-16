@@ -10,10 +10,12 @@ export function VacuumWidget({ timer, doneToday }: { timer: VacuumTimer; doneTod
       <div className="mb-3 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-bold">
           <Wind size={18} className="text-sky-400" />
-          스토맥 배큠
+          공복 스토맥 배큠
         </h3>
         {doneToday ? <Badge tone="green">오늘 완료 ✓</Badge> : <Badge>{`${VACUUM_HOLD_SEC}초 홀드 → ${VACUUM_REST_SEC}초 휴식 × ${VACUUM_ROUNDS}`}</Badge>}
       </div>
+
+      {!timer.running && <p className="mb-3 text-xs text-zinc-500">아침 기상 직후 공복에 집에서 · 완료하면 오늘 습관에 자동 체크</p>}
 
       {timer.running ? (
         <div className="text-center">

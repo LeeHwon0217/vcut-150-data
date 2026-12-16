@@ -20,13 +20,14 @@ interface Props {
   prev: HistoryEntry | null;
   progress: boolean;
   dropAlert: boolean;
+  superset: boolean;
   onSetChange: (index: number, patch: Partial<SetLog>) => void;
   onToggleDone: (index: number) => void;
   onCopyPrev: () => void;
   onMemoChange: (memo: string) => void;
 }
 
-export function ExerciseCard({ exercise, sets, prev, progress, dropAlert, onSetChange, onToggleDone, onCopyPrev, onMemoChange }: Props) {
+export function ExerciseCard({ exercise, sets, prev, progress, dropAlert, superset, onSetChange, onToggleDone, onCopyPrev, onMemoChange }: Props) {
   const [editingMemo, setEditingMemo] = useState(false);
   const [memo, setMemo] = useState(exercise.memo);
   const doneCount = sets.filter((s) => s.done).length;
@@ -39,6 +40,7 @@ export function ExerciseCard({ exercise, sets, prev, progress, dropAlert, onSetC
           <div className="flex flex-wrap items-center gap-1.5">
             {exercise.isMain && <span className="rounded bg-green-500 px-1.5 py-0.5 text-[10px] font-black text-zinc-950">MAIN</span>}
             <h3 className="text-base font-bold leading-tight">{exercise.name}</h3>
+            {superset && <Badge tone="sky">슈퍼세트 권장 (45분 컷)</Badge>}
           </div>
           <div className="mt-0.5 text-xs text-zinc-500">
             {exercise.sets}세트 · {repLabel} · 휴식 {exercise.restSec}초 · {doneCount}/{sets.length} 완료

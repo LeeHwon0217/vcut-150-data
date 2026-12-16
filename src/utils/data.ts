@@ -1,5 +1,5 @@
 import type { AppData, DailyLog, DayKey, DietLog, Exercise, HabitLog, Routine, WorkoutLog } from '../types';
-import { BASELINE, DEFAULT_ROUTINES } from '../data/presets';
+import { BASELINE, CARDIO_DAYS, DEFAULT_ROUTINES, ROUTINES_VERSION } from '../data/presets';
 import { addDays, dayKeyOf, isSunday, todayISO } from './date';
 
 export const STORAGE_KEY = 'vcut150.data.v1';
@@ -15,7 +15,7 @@ export const emptyDiet = (): DietLog => ({
   beefSwap: false,
 });
 
-export const emptyHabits = (): HabitLog => ({ creatine: false, water: false, steps: false, vacuum: false });
+export const emptyHabits = (): HabitLog => ({ creatine: false, water3L: false, vacuum: false, cardio15m: false });
 
 export const emptyDaily = (date: string): DailyLog => ({
   date,
@@ -29,31 +29,54 @@ export function createInitialData(): AppData {
     version: 1,
     routines: structuredClone(DEFAULT_ROUTINES),
     routinesUpdatedAt: 0,
+    routinesVersion: ROUTINES_VERSION,
     workouts: {},
     daily: {},
     updatedAt: Date.now(),
   };
 }
 
-/** 저장된 데이터의 누락 필드 보정 */
+/**
+ * v1 → v2 루틴 이관: 이미 저장된 루틴에도 보조 종목 휴식 45초를 적용.
+ * 사용자가 직접 바꾼 값은 건드리지 않고, 옛 기본값 그대로인 종목만 바꾼다.
+ */
+function migrateRoutines(routines: Record<DayKey, Routine>): Record<DayKey, Routine> {
+  const next = structuredClone(routines);
+  for (const day of Object.keys(DEFAULT_ROUTINES) as DayKey[]) {
+    const preset = DEFAULT_ROUTINES[day];
+    const shortened = new Set(
+      [...preset.exercises, ...(preset.altExercises ?? [])].filter((e) => e.restSec === 45).map((e) => e.id),
+    );
+    for (const e of [...next[day].exercises, ...(next[day].altExercises ?? [])]) {
+      const oldDefault = e.id === 'wed-3' ? 90 : 60;
+      if (shortened.has(e.id) && e.restSec === oldDefault) e.restSec = 45;
+    }
+  }
+  if (next.weekend.title === '주말 유산소 & 회복') next.weekend.title = DEFAULT_ROUTINES.weekend.title;
+  return next;
+}
+
+/** 저장된 데이터의 누락 필드 보정 + 구버전 이관 */
 export function normalizeData(raw: unknown): AppData {
   const base = createInitialData();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<AppData>;
-  const routines = { ...base.routines, ...(r.routines ?? {}) } as Record<DayKey, Routine>;
+  const stored = { ...base.routines, ...(r.routines ?? {}) } as Record<DayKey, Routine>;
+  const routines = (r.routinesVersion ?? 1) < ROUTINES_VERSION ? migrateRoutines(stored) : stored;
   const daily: Record<string, DailyLog> = {};
   for (const [k, d] of Object.entries(r.daily ?? {})) {
     daily[k] = {
       ...emptyDaily(k),
       ...d,
       diet: { ...emptyDiet(), ...(d?.diet ?? {}) },
-      habits: { ...emptyHabits(), ...(d?.habits ?? {}) },
+      habits: { ...emptyHabits(), ...(d?.habits ?? {}), water3L: d?.habits?.water3L ?? d?.habits?.water ?? false },
     };
   }
   return {
     version: 1,
     routines,
     routinesUpdatedAt: r.routinesUpdatedAt ?? 0,
+    routinesVersion: ROUTINES_VERSION,
     workouts: r.workouts ?? {},
     daily,
     updatedAt: r.updatedAt ?? Date.now(),
@@ -87,6 +110,7 @@ export function mergeData(local: AppData, remote: AppData): AppData {
     version: 1,
     routines: remoteRoutinesNewer ? remote.routines : local.routines,
     routinesUpdatedAt: Math.max(local.routinesUpdatedAt ?? 0, remote.routinesUpdatedAt ?? 0),
+    routinesVersion: ROUTINES_VERSION,
     workouts: pick(local.workouts, remote.workouts),
     daily: pick(local.daily, remote.daily),
     updatedAt: Date.now(),
@@ -109,7 +133,6 @@ export function newWorkout(date: string, day: DayKey, altMode = false): WorkoutL
     durationSec: 0,
     note: '',
     completed: false,
-    cardioDone: false,
     updatedAt: Date.now(),
   };
 }
@@ -135,6 +158,7 @@ export function createDemoData(current: AppData, days = 49): AppData {
     const date = addDays(start, i);
     const trend = BASELINE.weight - i * 0.075; // 주당 약 -0.5kg
     const weight = Math.round((trend + (rnd() - 0.5) * 0.8) * 10) / 10;
+    const day = dayKeyOf(date);
     const daily: DailyLog = {
       ...emptyDaily(date),
       weight,
@@ -146,42 +170,37 @@ export function createDemoData(current: AppData, days = 49): AppData {
         lunch: rnd() > 0.1,
         lunchProtein: (['tuna', 'tofu', 'egg'] as const)[Math.floor(rnd() * 3)],
         snack: rnd() > 0.2,
-        preWorkout: rnd() > 0.2,
+        preWorkout: day !== 'weekend' && rnd() > 0.2,
         dinner: rnd() > 0.1,
         beefSwap: rnd() > 0.85,
       },
-      habits: { creatine: rnd() > 0.1, water: rnd() > 0.3, steps: rnd() > 0.3, vacuum: rnd() > 0.4 },
+      habits: { creatine: rnd() > 0.1, water3L: rnd() > 0.3, vacuum: rnd() > 0.4, cardio15m: CARDIO_DAYS.includes(day) && rnd() > 0.2 },
       updatedAt: Date.now(),
     };
     data.daily[date] = daily;
 
-    const day = dayKeyOf(date);
+    if (day === 'weekend') continue; // 주말은 운동 OFF
     const w = newWorkout(date, day);
-    if (day === 'weekend') {
-      w.cardioDone = rnd() > 0.2;
-      w.completed = w.cardioDone;
-    } else {
-      const n = (sessionCount[day] = (sessionCount[day] ?? 0) + 1);
-      for (const exercise of data.routines[day].exercises) {
-        const baseKg = exercise.isMain ? 50 : 25;
-        // 메인 종목: 마지막 2회는 약간 하락시켜 근손실 경보 데모
-        const dropping = exercise.isMain && day === 'mon' && n >= 6;
-        const kg = baseKg + Math.floor(n / 2) * 2.5 - (dropping ? (n - 5) * 2.5 : 0);
-        w.exercises[exercise.id] = {
-          exerciseId: exercise.id,
-          name: exercise.name,
-          isMain: !!exercise.isMain,
-          sets: Array.from({ length: exercise.sets }, (_, si) => ({
-            kg,
-            reps: Math.max(exercise.repRange[0], exercise.repRange[1] - (si > 1 ? 1 : 0) - (rnd() > 0.7 ? 1 : 0)),
-            rir: (si === exercise.sets - 1 ? 1 : 2) as 1 | 2,
-            done: true,
-          })),
-        };
-      }
-      w.durationSec = 52 * 60 + Math.floor(rnd() * 10 * 60);
-      w.completed = true;
+    const n = (sessionCount[day] = (sessionCount[day] ?? 0) + 1);
+    for (const exercise of data.routines[day].exercises) {
+      const baseKg = exercise.isMain ? 50 : 25;
+      // 메인 종목: 마지막 2회는 약간 하락시켜 근손실 경보 데모
+      const dropping = exercise.isMain && day === 'mon' && n >= 6;
+      const kg = baseKg + Math.floor(n / 2) * 2.5 - (dropping ? (n - 5) * 2.5 : 0);
+      w.exercises[exercise.id] = {
+        exerciseId: exercise.id,
+        name: exercise.name,
+        isMain: !!exercise.isMain,
+        sets: Array.from({ length: exercise.sets }, (_, si) => ({
+          kg,
+          reps: Math.max(exercise.repRange[0], exercise.repRange[1] - (si > 1 ? 1 : 0) - (rnd() > 0.7 ? 1 : 0)),
+          rir: (si === exercise.sets - 1 ? 1 : 2) as 1 | 2,
+          done: true,
+        })),
+      };
     }
+    w.durationSec = 52 * 60 + Math.floor(rnd() * 10 * 60);
+    w.completed = true;
     w.updatedAt = Date.now();
     data.workouts[w.key] = w;
   }

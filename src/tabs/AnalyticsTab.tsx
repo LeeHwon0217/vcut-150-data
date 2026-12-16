@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CalendarDays, Gift, Gauge } from 'lucide-react';
+import { CalendarDays, Gift, Gauge, ListChecks } from 'lucide-react';
 import { useStore } from '../store/AppStore';
-import { BASELINE, DAY_LABELS, DAY_ORDER, PROGRAM_DAYS, TARGET } from '../data/presets';
+import { BASELINE, CARDIO_DAYS, DAY_LABELS, DAY_ORDER, PROGRAM_DAYS, TARGET } from '../data/presets';
 import { todayISO } from '../utils/date';
 import {
   currentMA7,
@@ -11,6 +11,7 @@ import {
   programProgress,
   refeedUnlocked,
   waistSeries,
+  weeklyHabits,
   weightEntries,
   weightProgressPct,
   weightSpeedSignal,
@@ -55,6 +56,13 @@ export default function AnalyticsTab() {
   const ma = currentMA7(entries);
   const signal = weightSpeedSignal(entries);
   const refeed = refeedUnlocked(entries);
+  const habits = weeklyHabits(data.daily, today);
+  const habitRows = [
+    { label: '평일 유산소 15분 달성률', n: habits.cardio15m, goal: CARDIO_DAYS.length },
+    { label: '공복 배큠', n: habits.vacuum, goal: 7 },
+    { label: '크레아틴 5g', n: habits.creatine, goal: 7 },
+    { label: '물 3L', n: habits.water3L, goal: 7 },
+  ];
   const waist = useMemo(() => waistSeries(data.daily), [data.daily]);
 
   const mainExercises = useMemo(() => {
@@ -158,6 +166,27 @@ export default function AnalyticsTab() {
           </div>
         </div>
       </div>
+
+      <Card>
+        <h2 className="mb-3 flex items-center gap-2 font-bold">
+          <ListChecks size={18} /> 이번 주 습관 요약
+        </h2>
+        <div className="space-y-2.5 text-xs">
+          {habitRows.map((h) => (
+            <div key={h.label}>
+              <div className="mb-1 flex justify-between text-zinc-300">
+                <span>{h.label}</span>
+                <span className="font-semibold tabular-nums">
+                  {h.n}/{h.goal}회
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                <div className="h-full bg-green-500" style={{ width: `${(h.n / h.goal) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <Card>
         <h2 className="mb-2 font-bold">공복 체중 & 7일 이동평균</h2>

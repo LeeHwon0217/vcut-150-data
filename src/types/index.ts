@@ -45,7 +45,8 @@ export interface WorkoutLog {
   durationSec: number;
   note: string;
   completed: boolean;
-  cardioDone: boolean;
+  /** @deprecated 구버전 주말 유산소 40분 기록 (호환용) */
+  cardioDone?: boolean;
   updatedAt: number;
 }
 
@@ -64,9 +65,16 @@ export interface DietLog {
 
 export interface HabitLog {
   creatine: boolean;
-  water: boolean;
-  steps: boolean;
+  water3L: boolean;
   vacuum: boolean;
+  /** 마무리 유산소 15분 (월·화·목·금) */
+  cardio15m?: boolean;
+  /** @deprecated 구버전 키 — 로드 시 water3L로 이관 */
+  water?: boolean;
+  /** @deprecated 만 보 (구버전 키) */
+  steps?: boolean;
+  /** @deprecated 만 보 */
+  steps10k?: boolean;
 }
 
 export interface DailyLog {
@@ -96,6 +104,8 @@ export interface AppData {
   version: 1;
   routines: Record<DayKey, Routine>;
   routinesUpdatedAt: number;
+  /** 프리셋 개편 버전 (없으면 1) */
+  routinesVersion?: number;
   workouts: Record<string, WorkoutLog>;
   daily: Record<string, DailyLog>;
   updatedAt: number;

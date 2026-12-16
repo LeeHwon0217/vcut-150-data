@@ -1,24 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, CloudUpload, HeartPulse, MessageSquareQuote } from 'lucide-react';
+import { CheckCircle2, CloudUpload, HeartPulse, MessageSquareQuote, Moon } from 'lucide-react';
 import type { DayKey, Exercise, SetLog, WorkoutLog } from '../types';
 import { useStore } from '../store/AppStore';
-import { CARDIO_MINUTES, DAY_LABELS, DAY_ORDER } from '../data/presets';
+import { CARDIO_DAYS, DAY_LABELS, DAY_ORDER } from '../data/presets';
 import { activeExercises, emptyDaily, newWorkout, workoutKey } from '../utils/data';
 import { dayKeyOf, isSunday, todayISO } from '../utils/date';
 import { lastWorkoutNote, previousRecord, shouldProgress, strengthDropAlert, weightEntries } from '../utils/analytics';
-import type { RestTimer, VacuumTimer, WorkoutTimer } from '../hooks/useTimers';
+import type { CardioTimer, RestTimer, WorkoutTimer } from '../hooks/useTimers';
 import { TimerBar } from '../components/TimerBar';
-import { VacuumWidget } from '../components/VacuumWidget';
+import { CardioWidget } from '../components/CardioWidget';
+import { DietSummary } from '../components/DietSummary';
 import { ExerciseCard, buildSets } from '../components/ExerciseCard';
-import { BigToggle, Card, DateNav, QuickNumber, cx } from '../components/ui';
+import { Card, DateNav, QuickNumber, cx } from '../components/ui';
 
 interface Props {
   workoutTimer: WorkoutTimer;
   restTimer: RestTimer;
-  vacuumTimer: VacuumTimer;
+  cardioTimer: CardioTimer;
 }
 
-export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
+export function WorkoutTab({ workoutTimer, restTimer, cardioTimer }: Props) {
   const { data, update, updateDaily, push, sync } = useStore();
   const [date, setDate] = useState(todayISO());
   const [day, setDay] = useState<DayKey>(dayKeyOf(todayISO()));
@@ -116,7 +117,11 @@ export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
 
   return (
     <div className="space-y-4">
-      <TimerBar workout={workoutTimer} rest={restTimer} />
+      {day !== 'weekend' || workoutTimer.running || restTimer.active ? (
+        <TimerBar workout={workoutTimer} rest={restTimer} />
+      ) : (
+        <div className="pt-[env(safe-area-inset-top)]" />
+      )}
 
       <DateNav date={date} onChange={changeDate} />
 
@@ -171,7 +176,7 @@ export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
         </button>
       ) : null}
 
-      {prevNote && (
+      {day !== 'weekend' && prevNote && (
         <Card className="border-amber-500/30 bg-amber-500/5">
           <div className="flex gap-2 text-sm text-amber-100">
             <MessageSquareQuote size={18} className="shrink-0 text-amber-400" />
@@ -185,17 +190,10 @@ export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
 
       {day === 'weekend' ? (
         <>
-          <BigToggle
-            on={workout?.cardioDone ?? false}
-            onClick={() =>
-              mutate((w) => {
-                w.cardioDone = !w.cardioDone;
-              })
-            }
-            className="min-h-[72px] w-full text-lg"
-          >
-            {workout?.cardioDone ? `✓ 단독 유산소 ${CARDIO_MINUTES}분 완료` : `단독 유산소 ${CARDIO_MINUTES}분 완료 체크`}
-          </BigToggle>
+          <Card className="flex items-center gap-3">
+            <Moon size={22} className="shrink-0 text-sky-300" />
+            <p className="text-sm text-zinc-300">이번 주 운동은 끝났습니다. 푹 쉬고 아침 공복 수치만 기록하세요.</p>
+          </Card>
           <div className="grid gap-3">
             <QuickNumber
               label="공복 체중"
@@ -217,9 +215,10 @@ export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
               onChange={(v) => updateDaily(date, (d) => void (d.waist = v))}
             />
           </div>
+          <DietSummary date={date} diet={daily.diet} />
         </>
       ) : (
-        exercises.map((exercise) => {
+        exercises.map((exercise, index) => {
           const prev = previousRecord(data, exercise, date);
           const sets = buildSets(exercise, prev, workout?.exercises[exercise.id]?.sets);
           return (
@@ -229,6 +228,7 @@ export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
               sets={sets}
               prev={prev}
               progress={shouldProgress(prev, exercise)}
+              superset={exercises.length > 2 && index >= exercises.length - 2}
               dropAlert={strengthDropAlert(data, exercise, date)}
               onSetChange={(i, patch) => setChange(exercise, i, patch)}
               onToggleDone={(i) => toggleDone(exercise, i)}
@@ -239,31 +239,41 @@ export function WorkoutTab({ workoutTimer, restTimer, vacuumTimer }: Props) {
         })
       )}
 
-      <VacuumWidget timer={vacuumTimer} doneToday={(data.daily[todayISO()] ?? emptyDaily(todayISO())).habits.vacuum} />
-
-      <Card>
-        <label className="mb-2 block text-sm font-bold">다음 주 나에게 남기는 한 줄</label>
-        <input
-          key={key}
-          value={noteValue}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => {
-            if (note !== null) mutate((w) => void (w.note = note.trim()));
-          }}
-          placeholder="예: 랫풀 4세트째 그립 풀림 → 스트랩 1세트부터"
-          className="min-h-[48px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm outline-none focus:border-green-500"
+      {CARDIO_DAYS.includes(day) && (
+        <CardioWidget
+          timer={cardioTimer}
+          done={!!daily.habits.cardio15m}
+          onToggle={() => updateDaily(date, (d) => void (d.habits.cardio15m = !d.habits.cardio15m))}
         />
-      </Card>
+      )}
 
-      <button
-        type="button"
-        onClick={finish}
-        disabled={sync.status === 'syncing'}
-        className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-green-500 text-lg font-black text-zinc-950 shadow-lg shadow-green-500/20 active:scale-[0.98] disabled:opacity-60"
-      >
-        <CloudUpload size={22} />
-        {sync.status === 'syncing' ? '저장 중…' : '운동 완료 & GitHub 저장'}
-      </button>
+      {day !== 'weekend' && (
+        <>
+          <Card>
+            <label className="mb-2 block text-sm font-bold">다음 주 나에게 남기는 한 줄</label>
+            <input
+              key={key}
+              value={noteValue}
+              onChange={(e) => setNote(e.target.value)}
+              onBlur={() => {
+                if (note !== null) mutate((w) => void (w.note = note.trim()));
+              }}
+              placeholder="예: 랫풀 4세트째 그립 풀림 → 스트랩 1세트부터"
+              className="min-h-[48px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm outline-none focus:border-green-500"
+            />
+          </Card>
+
+          <button
+            type="button"
+            onClick={finish}
+            disabled={sync.status === 'syncing'}
+            className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-green-500 text-lg font-black text-zinc-950 shadow-lg shadow-green-500/20 active:scale-[0.98] disabled:opacity-60"
+          >
+            <CloudUpload size={22} />
+            {sync.status === 'syncing' ? '저장 중…' : '운동 완료 & GitHub 저장'}
+          </button>
+        </>
+      )}
     </div>
   );
 }

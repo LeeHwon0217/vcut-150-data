@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { Fish, Utensils } from 'lucide-react';
 import type { DietLog, HabitLog, LunchProtein } from '../types';
 import { useStore } from '../store/AppStore';
-import { TUNA_WEEKLY_LIMIT } from '../data/presets';
+import { CARDIO_DAYS, NUTRITION_GOAL, TUNA_WEEKLY_LIMIT } from '../data/presets';
 import { emptyDaily } from '../utils/data';
-import { isSunday, todayISO } from '../utils/date';
+import { dayKeyOf, isSunday, isWeekend, todayISO } from '../utils/date';
 import { weeklyTunaCount, weightEntries } from '../utils/analytics';
+import { VacuumWidget } from '../components/VacuumWidget';
+import type { VacuumTimer } from '../hooks/useTimers';
 import { BigToggle, Card, DateNav, QuickNumber, cx } from '../components/ui';
 
 const PROTEIN_OPTIONS: { value: LunchProtein; label: string }[] = [
@@ -15,10 +17,10 @@ const PROTEIN_OPTIONS: { value: LunchProtein; label: string }[] = [
 ];
 
 const HABITS: { key: keyof HabitLog; label: string }[] = [
+  { key: 'vacuum', label: '공복 배큠' },
   { key: 'creatine', label: '크레아틴 5g' },
-  { key: 'water', label: '물 3L' },
-  { key: 'steps', label: '만 보' },
-  { key: 'vacuum', label: '배큠' },
+  { key: 'water3L', label: '물 3L' },
+  { key: 'cardio15m', label: '유산소 15분' },
 ];
 
 function MealRow({
@@ -60,7 +62,7 @@ function MealRow({
   );
 }
 
-export function DietTab() {
+export function DietTab({ vacuumTimer }: { vacuumTimer: VacuumTimer }) {
   const { data, updateDaily } = useStore();
   const [date, setDate] = useState(todayISO());
   const daily = data.daily[date] ?? emptyDaily(date);
@@ -74,10 +76,15 @@ export function DietTab() {
   const setDiet = (patch: Partial<DietLog>) => updateDaily(date, (d) => void (d.diet = { ...d.diet, ...patch }));
   const toggle = (k: keyof DietLog) => setDiet({ [k]: !diet[k] } as Partial<DietLog>);
   const sunday = isSunday(date);
+  const weekend = isWeekend(date);
+  // 유산소는 월·화·목·금만. 요일을 바꿔 이미 체크한 날은 해제할 수 있게 표시
+  const habits = HABITS.filter((h) => h.key !== 'cardio15m' || CARDIO_DAYS.includes(dayKeyOf(date)) || daily.habits.cardio15m);
 
   return (
     <div className="space-y-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <DateNav date={date} onChange={setDate} />
+
+      <VacuumWidget timer={vacuumTimer} doneToday={data.daily[todayISO()]?.habits.vacuum ?? false} />
 
       <Card>
         <h2 className="mb-3 font-bold">오늘의 수치</h2>
@@ -114,7 +121,7 @@ export function DietTab() {
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-bold">
-            <Utensils size={18} /> 확정 식단 5타임
+            <Utensils size={18} /> 확정 식단 {weekend ? 4 : 5}타임
           </h2>
           <span
             className={cx(
@@ -125,6 +132,10 @@ export function DietTab() {
             <Fish size={12} /> 이번 주 참치: {tuna}/{TUNA_WEEKLY_LIMIT}회
           </span>
         </div>
+
+        <p className="mb-3 rounded-lg border border-green-500/40 bg-green-500/10 px-3 py-2 text-xs font-semibold text-green-300">
+          {weekend ? NUTRITION_GOAL.weekend : NUTRITION_GOAL.weekday}
+        </p>
 
         <div className="space-y-2">
           <MealRow
@@ -170,13 +181,15 @@ export function DietTab() {
 
           <MealRow done={diet.snack} onToggle={() => toggle('snack')} time="16:00 · 회사" title="무가당 두유 190ml" desc="1팩" />
 
-          <MealRow done={diet.preWorkout} onToggle={() => toggle('preWorkout')} time="18:20 · 운동 전" title="냉동 백설기/절편" desc="90~100g" />
+          {!weekend && (
+            <MealRow done={diet.preWorkout} onToggle={() => toggle('preWorkout')} time="18:20 · 운동 전" title="냉동 백설기/절편" desc="90~100g" />
+          )}
 
           <MealRow
             done={diet.dinner}
             onToggle={() => toggle('dinner')}
             time="20:15 · 집"
-            title={`흰쌀밥 210g + ${diet.beefSwap ? '우둔살' : '닭가슴살'} 100g`}
+            title={`즉석 흰쌀밥 130g (작은 공기) + ${diet.beefSwap ? '우둔살' : '닭가슴살'} 100g`}
             desc={`일반 두부 150g + 냉동 브로콜리/김치${diet.eggsToDinner ? ' + 구운란 3개' : ''}`}
           >
             <BigToggle on={diet.beefSwap} onClick={() => toggle('beefSwap')} className="w-full text-xs">
@@ -189,10 +202,10 @@ export function DietTab() {
       <Card>
         <h2 className="mb-3 font-bold">필수 습관</h2>
         <div className="grid grid-cols-2 gap-2">
-          {HABITS.map((h) => (
+          {habits.map((h) => (
             <BigToggle
               key={h.key}
-              on={daily.habits[h.key]}
+              on={!!daily.habits[h.key]}
               onClick={() => updateDaily(date, (d) => void (d.habits[h.key] = !d.habits[h.key]))}
               className="min-h-[72px] text-base"
             >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { REST_VIBRATION, VACUUM_HOLD_SEC, VACUUM_REST_SEC, VACUUM_ROUNDS } from '../data/presets';
+import { CARDIO_SEC, REST_VIBRATION, VACUUM_HOLD_SEC, VACUUM_REST_SEC, VACUUM_ROUNDS } from '../data/presets';
 import { vibrate } from './useWakeLock';
 
 /** 250ms 틱 (타임스탬프 기반이라 백그라운드 스로틀링에도 오차 없음) */
@@ -81,6 +81,65 @@ export function useRestTimer() {
   const skip = useCallback(() => setEndAt(null), []);
 
   return { active: endAt !== null, remainingSec, total, label, start, adjust, skip };
+}
+
+/* ───────────── 마무리 유산소 15분 카운트다운 ───────────── */
+
+const CARDIO_TIMER_KEY = 'vcut150.timer.cardio';
+
+interface CardioTimerState {
+  endAt: number | null; // 실행 중이면 종료 시각
+  remainingMs: number; // 일시정지 상태의 남은 시간
+}
+
+const CARDIO_FULL: CardioTimerState = { endAt: null, remainingMs: CARDIO_SEC * 1000 };
+
+function loadCardioTimer(): CardioTimerState {
+  try {
+    const s = JSON.parse(localStorage.getItem(CARDIO_TIMER_KEY) ?? 'null') as CardioTimerState | null;
+    if (s && (s.endAt !== null || s.remainingMs > 0)) return s;
+  } catch {
+    /* ignore */
+  }
+  return CARDIO_FULL;
+}
+
+export function useCardioTimer(onComplete: () => void) {
+  const [state, setState] = useState<CardioTimerState>(loadCardioTimer);
+  const completeRef = useRef(onComplete);
+  completeRef.current = onComplete;
+  const running = state.endAt !== null;
+  useTick(running);
+
+  useEffect(() => {
+    localStorage.setItem(CARDIO_TIMER_KEY, JSON.stringify(state));
+  }, [state]);
+
+  const remainingMs = state.endAt !== null ? Math.max(0, state.endAt - Date.now()) : state.remainingMs;
+  const remainingSec = Math.ceil(remainingMs / 1000);
+
+  useEffect(() => {
+    if (running && remainingSec <= 0) {
+      setState({ endAt: null, remainingMs: 0 });
+      vibrate([400, 100, 400, 100, 400]);
+      completeRef.current();
+    }
+  }, [running, remainingSec]);
+
+  const start = useCallback(
+    () =>
+      setState((s) =>
+        s.endAt !== null ? s : { ...s, endAt: Date.now() + (s.remainingMs > 0 ? s.remainingMs : CARDIO_SEC * 1000) },
+      ),
+    [],
+  );
+  const pause = useCallback(
+    () => setState((s) => (s.endAt !== null ? { endAt: null, remainingMs: Math.max(1, s.endAt - Date.now()) } : s)),
+    [],
+  );
+  const reset = useCallback(() => setState(CARDIO_FULL), []);
+
+  return { running, remainingSec, finished: !running && remainingSec === 0, start, pause, reset };
 }
 
 /* ───────────── 스토맥 배큠 인터벌 ───────────── */
@@ -165,4 +224,5 @@ export function useVacuumTimer(onComplete: () => void) {
 
 export type WorkoutTimer = ReturnType<typeof useWorkoutTimer>;
 export type RestTimer = ReturnType<typeof useRestTimer>;
+export type CardioTimer = ReturnType<typeof useCardioTimer>;
 export type VacuumTimer = ReturnType<typeof useVacuumTimer>;

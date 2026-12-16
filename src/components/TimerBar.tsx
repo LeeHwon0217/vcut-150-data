@@ -1,13 +1,14 @@
 import { Pause, Play, RotateCcw, SkipForward, Timer } from 'lucide-react';
 import type { RestTimer, WorkoutTimer } from '../hooks/useTimers';
-import { WORKOUT_LIMIT_SEC, WORKOUT_WARN_SEC } from '../data/presets';
+import { WEIGHT_CUT_SEC, WORKOUT_LIMIT_SEC, WORKOUT_WARN_SEC } from '../data/presets';
 import { formatClock } from '../utils/date';
 import { cx } from './ui';
 
 export function TimerBar({ workout, rest }: { workout: WorkoutTimer; rest: RestTimer }) {
   const t = workout.elapsedSec;
-  const color = t > WORKOUT_LIMIT_SEC ? 'text-red-500' : t > WORKOUT_WARN_SEC ? 'text-orange-400' : 'text-zinc-50';
-  const barColor = t > WORKOUT_LIMIT_SEC ? 'bg-red-500' : t > WORKOUT_WARN_SEC ? 'bg-orange-400' : 'bg-green-500';
+  const color = t > WORKOUT_LIMIT_SEC ? 'text-red-500' : t > WORKOUT_WARN_SEC ? 'text-orange-400' : t >= WEIGHT_CUT_SEC ? 'text-cyan-400' : 'text-zinc-50';
+  const barColor = t > WORKOUT_LIMIT_SEC ? 'bg-red-500' : t > WORKOUT_WARN_SEC ? 'bg-orange-400' : t >= WEIGHT_CUT_SEC ? 'bg-cyan-400' : 'bg-green-500';
+  const cutPct = (WEIGHT_CUT_SEC / WORKOUT_LIMIT_SEC) * 100;
 
   return (
     <div className="sticky top-0 z-30 -mx-4 border-b border-zinc-800 bg-zinc-950/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
@@ -39,8 +40,18 @@ export function TimerBar({ workout, rest }: { workout: WorkoutTimer; rest: RestT
           <RotateCcw size={18} />
         </button>
       </div>
-      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-zinc-800">
+      <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-800">
         <div className={cx('h-full transition-all', barColor)} style={{ width: `${Math.min(100, (t / WORKOUT_LIMIT_SEC) * 100)}%` }} />
+        <div className="absolute inset-y-0 w-0.5 bg-zinc-50" style={{ left: `${cutPct}%` }} />
+      </div>
+      <div className="relative mt-1 h-4 text-[11px] font-semibold tabular-nums">
+        <span
+          className={cx('absolute -translate-x-full whitespace-nowrap', t >= WEIGHT_CUT_SEC ? 'text-cyan-400' : 'text-zinc-400')}
+          style={{ left: `${cutPct}%` }}
+        >
+          45:00 웨이트 컷
+        </span>
+        <span className={cx('absolute right-0', t > WORKOUT_LIMIT_SEC ? 'text-red-500' : 'text-zinc-400')}>60:00 마감</span>
       </div>
 
       {rest.active && (

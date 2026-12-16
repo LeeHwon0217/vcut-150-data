@@ -1,6 +1,6 @@
 import type { AppData, DailyLog, Exercise, ExerciseLog, SetLog, WorkoutLog } from '../types';
 import { addDays, diffDays, mondayOf } from './date';
-import { PROGRAM_DAYS, START_DATE, TARGET } from '../data/presets';
+import { CARDIO_DAYS, PROGRAM_DAYS, START_DATE, TARGET } from '../data/presets';
 
 /* ───────────── e1RM ───────────── */
 
@@ -119,7 +119,7 @@ export function weightSpeedSignal(entries: { date: string; weight: number }[]): 
 
   if (delta < -0.9) return { level: 'red', label: '감량 과속 — 근손실 주의', delta };
   if (delta > -0.2 && prevDelta !== null && prevDelta > -0.2)
-    return { level: 'orange', label: '정체 감지 — 만 보·유산소 점검', delta };
+    return { level: 'orange', label: '정체 감지 — 저녁 밥 130g을 두부·채소로 대체하거나 평일 유산소 20분으로 증량 고려', delta };
   if (delta <= -0.4 && delta >= -0.6) return { level: 'green', label: '최적 감량 속도', delta };
   if (delta < -0.6) return { level: 'neutral', label: '다소 빠름 — 컨디션 체크', delta };
   if (delta > -0.2) return { level: 'neutral', label: '감량 둔화 — 1주 더 관찰', delta };
@@ -163,6 +163,21 @@ export function weeklyTunaCount(daily: Record<string, DailyLog>, date: string): 
   const mon = mondayOf(date);
   const sun = addDays(mon, 6);
   return Object.values(daily).filter((d) => d.date >= mon && d.date <= sun && d.diet.lunchProtein === 'tuna').length;
+}
+
+/* ───────────── 주간 습관 요약 (월~일) ───────────── */
+
+export function weeklyHabits(daily: Record<string, DailyLog>, date: string) {
+  const mon = mondayOf(date);
+  const days = Array.from({ length: 7 }, (_, i) => daily[addDays(mon, i)]?.habits);
+  const count = (key: 'vacuum' | 'creatine' | 'water3L') => days.filter((h) => h?.[key]).length;
+  return {
+    vacuum: count('vacuum'),
+    creatine: count('creatine'),
+    water3L: count('water3L'),
+    // 요일을 바꿔 운동한 경우도 인정하되 평일만, 목표 4회까지 집계
+    cardio15m: Math.min(CARDIO_DAYS.length, days.slice(0, 5).filter((h) => h?.cardio15m).length),
+  };
 }
 
 /* ───────────── 기타 ───────────── */

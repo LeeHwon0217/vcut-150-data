@@ -35,6 +35,11 @@ export function isSunday(s: string): boolean {
   return weekdayOf(s) === 0;
 }
 
+export function isWeekend(s: string): boolean {
+  const w = weekdayOf(s);
+  return w === 0 || w === 6;
+}
+
 export function dayKeyOf(s: string): DayKey {
   const w = weekdayOf(s);
   return (['weekend', 'mon', 'tue', 'wed', 'thu', 'fri', 'weekend'] as const)[w];

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
 import { BarChart3, Dumbbell, Salad, Settings } from 'lucide-react';
 import { AppStoreProvider, useStore } from './store/AppStore';
-import { useRestTimer, useVacuumTimer, useWorkoutTimer } from './hooks/useTimers';
+import { useCardioTimer, useRestTimer, useVacuumTimer, useWorkoutTimer } from './hooks/useTimers';
 import { useWakeLock } from './hooks/useWakeLock';
 import { WorkoutTab } from './tabs/WorkoutTab';
 import { DietTab } from './tabs/DietTab';
@@ -29,17 +29,20 @@ function Shell() {
   const restTimer = useRestTimer();
   const onVacuumDone = useCallback(() => {
     updateDaily(todayISO(), (d) => void (d.habits.vacuum = true));
-    toast('배큠 4세트 완료 — 습관 자동 체크', 'ok');
+    toast('공복 배큠 4세트 완료 — 습관 자동 체크', 'ok');
   }, [updateDaily, toast]);
   const vacuumTimer = useVacuumTimer(onVacuumDone);
 
-  useWakeLock(workoutTimer.running || restTimer.active || vacuumTimer.running);
+  const onCardioDone = useCallback(() => toast('유산소 15분 종료 — 완료 버튼을 눌러 체크하세요', 'ok'), [toast]);
+  const cardioTimer = useCardioTimer(onCardioDone);
+
+  useWakeLock(workoutTimer.running || cardioTimer.running || restTimer.active || vacuumTimer.running);
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-md bg-zinc-950">
       <main className="px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-        {tab === 'workout' && <WorkoutTab workoutTimer={workoutTimer} restTimer={restTimer} vacuumTimer={vacuumTimer} />}
-        {tab === 'diet' && <DietTab />}
+        {tab === 'workout' && <WorkoutTab workoutTimer={workoutTimer} restTimer={restTimer} cardioTimer={cardioTimer} />}
+        {tab === 'diet' && <DietTab vacuumTimer={vacuumTimer} />}
         {tab === 'analytics' && (
           <Suspense fallback={<div className="py-20 text-center text-sm text-zinc-500">불러오는 중…</div>}>
             <AnalyticsTab />
