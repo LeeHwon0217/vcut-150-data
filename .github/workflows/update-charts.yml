@@ -1,0 +1,51 @@
+name: Update workout charts
+
+on:
+  push:
+    branches: [main]
+    # 앱이 기록 JSON을 Push할 때만 실행 (차트·README 커밋으로는 다시 실행되지 않음)
+    paths: ['**/*.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 연속 Push 시 순서대로 처리
+concurrency:
+  group: update-charts
+  cancel-in-progress: false
+
+jobs:
+  charts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 대기 중이던 실행도 항상 최신 기록으로 그림
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install fonts & matplotlib
+        run: |
+          sudo apt-get update && sudo apt-get install -y fonts-nanum
+          pip install matplotlib
+      - name: Generate charts & README
+        run: python scripts/generate_charts.py
+      - name: Commit charts & README only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 원본 JSON은 절대 커밋하지 않음 (앱의 sha 충돌 방지)
+          git add -- charts README.md
+          if git diff --cached --quiet; then
+            echo "변경사항 없음"
+            exit 0
+          fi
+          git commit -m "chore: update workout charts & README [skip ci]"
+          # 실행 중 앱이 새 기록을 Push했으면 그 위로 옮겨 재시도
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
