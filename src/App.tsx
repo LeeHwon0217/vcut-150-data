@@ -25,7 +25,11 @@ function Shell() {
   const [tab, setTab] = useState<Tab>('workout');
 
   // 타이머는 탭 전환에도 유지되도록 최상위에서 관리
-  const workoutTimer = useWorkoutTimer();
+  const onWorkoutAutoPause = useCallback(
+    () => toast('90분 도달 — 운동 타이머를 자동으로 멈췄습니다', 'info'),
+    [toast],
+  );
+  const workoutTimer = useWorkoutTimer(onWorkoutAutoPause);
   const restTimer = useRestTimer();
   const onVacuumDone = useCallback(() => {
     updateDaily(todayISO(), (d) => void (d.habits.vacuum = true));

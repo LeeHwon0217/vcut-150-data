@@ -37,23 +37,37 @@ export function createInitialData(): AppData {
 }
 
 /**
- * v1 → v2 루틴 이관: 이미 저장된 루틴에도 보조 종목 휴식 45초를 적용.
- * 사용자가 직접 바꾼 값은 건드리지 않고, 옛 기본값 그대로인 종목만 바꾼다.
+ * 저장된 루틴을 최신 프리셋으로 단계별 이관.
+ * 사용자가 직접 바꾼 값은 건드리지 않고, 옛 기본값 그대로인 항목만 바꾼다.
  */
-function migrateRoutines(routines: Record<DayKey, Routine>): Record<DayKey, Routine> {
+function migrateRoutines(routines: Record<DayKey, Routine>, from: number): Record<DayKey, Routine> {
   const next = structuredClone(routines);
+  if (from < 2) migrateToV2(next);
+  if (from < 3) migrateToV3(next);
+  return next;
+}
+
+/** v2: 보조 종목 휴식 60 → 45초, 주말 운동 OFF */
+function migrateToV2(next: Record<DayKey, Routine>) {
   for (const day of Object.keys(DEFAULT_ROUTINES) as DayKey[]) {
     const preset = DEFAULT_ROUTINES[day];
     const shortened = new Set(
       [...preset.exercises, ...(preset.altExercises ?? [])].filter((e) => e.restSec === 45).map((e) => e.id),
     );
     for (const e of [...next[day].exercises, ...(next[day].altExercises ?? [])]) {
-      const oldDefault = e.id === 'wed-3' ? 90 : 60;
-      if (shortened.has(e.id) && e.restSec === oldDefault) e.restSec = 45;
+      if (shortened.has(e.id) && e.restSec === 60) e.restSec = 45;
     }
   }
   if (next.weekend.title === '주말 유산소 & 회복') next.weekend.title = DEFAULT_ROUTINES.weekend.title;
-  return next;
+}
+
+/** v3: 루마니안 데드리프트(wed-3) 휴식 45 → 90초 복구, 스트랩 메모 추가 */
+function migrateToV3(next: Record<DayKey, Routine>) {
+  const preset = DEFAULT_ROUTINES.wed.exercises.find((e) => e.id === 'wed-3');
+  const target = next.wed.exercises.find((e) => e.id === 'wed-3');
+  if (!preset || !target) return;
+  if (target.restSec === 45) target.restSec = preset.restSec;
+  if (!target.memo || target.memo === '후면 사슬·기립근') target.memo = preset.memo;
 }
 
 /** 저장된 데이터의 누락 필드 보정 + 구버전 이관 */
@@ -62,7 +76,8 @@ export function normalizeData(raw: unknown): AppData {
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<AppData>;
   const stored = { ...base.routines, ...(r.routines ?? {}) } as Record<DayKey, Routine>;
-  const routines = (r.routinesVersion ?? 1) < ROUTINES_VERSION ? migrateRoutines(stored) : stored;
+  const from = r.routinesVersion ?? 1;
+  const routines = from < ROUTINES_VERSION ? migrateRoutines(stored, from) : stored;
   const daily: Record<string, DailyLog> = {};
   for (const [k, d] of Object.entries(r.daily ?? {})) {
     daily[k] = {

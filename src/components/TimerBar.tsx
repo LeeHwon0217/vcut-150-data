@@ -54,6 +54,10 @@ export function TimerBar({ workout, rest }: { workout: WorkoutTimer; rest: RestT
         <span className={cx('absolute right-0', t > WORKOUT_LIMIT_SEC ? 'text-red-500' : 'text-zinc-400')}>60:00 마감</span>
       </div>
 
+      {workout.capped && (
+        <p className="mt-1 text-[11px] font-semibold text-red-400">90분 자동 정지됨 · 실제 운동 시간은 화면 아래에서 수정하세요</p>
+      )}
+
       {rest.active && (
         <div className="mt-2 flex items-center gap-2 rounded-xl border border-sky-500/50 bg-sky-500/10 p-2">
           <div className="min-w-0 flex-1">

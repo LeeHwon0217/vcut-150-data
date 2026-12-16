@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CARDIO_SEC, REST_VIBRATION, VACUUM_HOLD_SEC, VACUUM_REST_SEC, VACUUM_ROUNDS } from '../data/presets';
+import { CARDIO_SEC, REST_VIBRATION, VACUUM_HOLD_SEC, VACUUM_REST_SEC, VACUUM_ROUNDS, WORKOUT_AUTO_PAUSE_SEC } from '../data/presets';
+import { toISODate, todayISO } from '../utils/date';
 import { vibrate } from './useWakeLock';
 
 /** 250ms 틱 (타임스탬프 기반이라 백그라운드 스로틀링에도 오차 없음) */
@@ -19,20 +20,26 @@ const WORKOUT_TIMER_KEY = 'vcut150.timer.workout';
 interface WorkoutTimerState {
   startedAt: number | null; // 실행 중이면 시작 시각
   accumulated: number; // 일시정지까지 누적 ms
+  date?: string; // 0초에서 시작한 날짜 (다른 날 기록에 섞이지 않도록)
 }
+
+const WORKOUT_CAP_MS = WORKOUT_AUTO_PAUSE_SEC * 1000;
 
 function loadWorkoutTimer(): WorkoutTimerState {
   try {
-    const s = localStorage.getItem(WORKOUT_TIMER_KEY);
-    if (s) return JSON.parse(s);
+    const s = JSON.parse(localStorage.getItem(WORKOUT_TIMER_KEY) ?? 'null') as WorkoutTimerState | null;
+    // 구버전 상태에는 date가 없으므로 실행 중이면 시작 시각으로 보정
+    if (s) return { ...s, date: s.date ?? (s.startedAt ? toISODate(new Date(s.startedAt)) : undefined) };
   } catch {
     /* ignore */
   }
   return { startedAt: null, accumulated: 0 };
 }
 
-export function useWorkoutTimer() {
+export function useWorkoutTimer(onAutoPause: () => void) {
   const [state, setState] = useState<WorkoutTimerState>(loadWorkoutTimer);
+  const autoPauseRef = useRef(onAutoPause);
+  autoPauseRef.current = onAutoPause;
   const running = state.startedAt !== null;
   useTick(running);
 
@@ -40,16 +47,41 @@ export function useWorkoutTimer() {
     localStorage.setItem(WORKOUT_TIMER_KEY, JSON.stringify(state));
   }, [state]);
 
-  const elapsedSec = Math.floor((state.accumulated + (state.startedAt ? Date.now() - state.startedAt : 0)) / 1000);
+  const elapsedMs = Math.min(WORKOUT_CAP_MS, state.accumulated + (state.startedAt ? Date.now() - state.startedAt : 0));
+  const elapsedSec = Math.floor(elapsedMs / 1000);
+  const capped = elapsedMs >= WORKOUT_CAP_MS;
 
-  const start = useCallback(() => setState((s) => (s.startedAt ? s : { ...s, startedAt: Date.now() })), []);
+  // 90분 도달 시 자동 일시정지 (앱이 꺼져 있었어도 다시 열 때 90분으로 고정)
+  useEffect(() => {
+    if (running && capped) {
+      setState((s) => ({ ...s, startedAt: null, accumulated: WORKOUT_CAP_MS }));
+      autoPauseRef.current();
+    }
+  }, [running, capped]);
+
+  const start = useCallback(
+    () =>
+      setState((s) => {
+        if (s.startedAt) return s;
+        const today = todayISO();
+        // 이전 날짜에 멈춰 둔 값은 이어서 재지 않고 0부터
+        const accumulated = s.date === today ? s.accumulated : 0;
+        return accumulated >= WORKOUT_CAP_MS ? s : { startedAt: Date.now(), accumulated, date: today };
+      }),
+    [],
+  );
   const pause = useCallback(
-    () => setState((s) => (s.startedAt ? { startedAt: null, accumulated: s.accumulated + Date.now() - s.startedAt } : s)),
+    () =>
+      setState((s) =>
+        s.startedAt
+          ? { ...s, startedAt: null, accumulated: Math.min(WORKOUT_CAP_MS, s.accumulated + Date.now() - s.startedAt) }
+          : s,
+      ),
     [],
   );
   const reset = useCallback(() => setState({ startedAt: null, accumulated: 0 }), []);
 
-  return { elapsedSec, running, start, pause, reset };
+  return { elapsedSec, running, capped, date: state.date, start, pause, reset };
 }
 
 /* ───────────── 휴식 타이머 ───────────── */

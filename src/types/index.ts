@@ -43,6 +43,8 @@ export interface WorkoutLog {
   altMode: boolean;
   exercises: Record<string, ExerciseLog>;
   durationSec: number;
+  /** 사용자가 운동 시간을 직접 수정함 → 완료 저장 시 타이머 값으로 덮어쓰지 않음 */
+  durationManual?: boolean;
   note: string;
   completed: boolean;
   /** @deprecated 구버전 주말 유산소 40분 기록 (호환용) */

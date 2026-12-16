@@ -10,6 +10,8 @@ export const TARGET: Target = { weight: 69.5, pbf: 14.5 };
 export const WEIGHT_CUT_SEC = 45 * 60;
 export const WORKOUT_LIMIT_SEC = 60 * 60;
 export const WORKOUT_WARN_SEC = 55 * 60;
+/** 끄는 걸 잊었을 때를 대비한 자동 일시정지 상한 */
+export const WORKOUT_AUTO_PAUSE_SEC = 90 * 60;
 
 export const DAY_LABELS: Record<DayKey, string> = {
   mon: '월',
@@ -59,7 +61,7 @@ export const DEFAULT_ROUTINES: Record<DayKey, Routine> = {
     exercises: [
       ex('wed-1', '스미스(핵) 스쿼트', 4, [8, 10], 90, '상체 회복 버퍼 + 대사량 유지', true),
       ex('wed-2', '레그 프레스', 3, [12, 12], 90),
-      ex('wed-3', '덤벨/바벨 루마니안 데드리프트', 3, [10, 10], 45, '후면 사슬·기립근'),
+      ex('wed-3', '덤벨/바벨 루마니안 데드리프트', 3, [10, 10], 90, '본세트 스트랩 착용 / 후면 사슬·기립근'),
       ex('wed-4', '행잉 니레이즈', 3, [12, 12], 45),
     ],
     altTitle: '하체 (가슴 근육통 대체 모드)',
@@ -99,8 +101,8 @@ export const DEFAULT_ROUTINES: Record<DayKey, Routine> = {
   },
 };
 
-/** 저장된 루틴의 프리셋 버전. v2: 보조 종목 휴식 45초, 주말 운동 OFF */
-export const ROUTINES_VERSION = 2;
+/** 저장된 루틴의 프리셋 버전. v2: 보조 종목 휴식 45초, 주말 운동 OFF / v3: wed-3 휴식 90초 + 스트랩 메모 */
+export const ROUTINES_VERSION = 3;
 
 export const CARDIO_SEC = 15 * 60;
 export const CARDIO_GUIDE = '천국의 계단 또는 경사 12~15% · 속도 4.5~5.0 km/h';

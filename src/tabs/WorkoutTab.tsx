@@ -9,6 +9,7 @@ import { lastWorkoutNote, previousRecord, shouldProgress, strengthDropAlert, wei
 import type { CardioTimer, RestTimer, WorkoutTimer } from '../hooks/useTimers';
 import { TimerBar } from '../components/TimerBar';
 import { CardioWidget } from '../components/CardioWidget';
+import { DurationEditor } from '../components/DurationEditor';
 import { DietSummary } from '../components/DietSummary';
 import { ExerciseCard, buildSets } from '../components/ExerciseCard';
 import { Card, DateNav, QuickNumber, cx } from '../components/ui';
@@ -74,7 +75,8 @@ export function WorkoutTab({ workoutTimer, restTimer, cardioTimer }: Props) {
     });
     if (!current) {
       restTimer.start(exercise.restSec, `${exercise.name} ${i + 1}세트 후`);
-      if (!workoutTimer.running) workoutTimer.start();
+      // 과거 기록을 고칠 때는 타이머를 켜지 않음
+      if (!workoutTimer.running && date === todayISO()) workoutTimer.start();
     }
   };
 
@@ -99,14 +101,21 @@ export function WorkoutTab({ workoutTimer, restTimer, cardioTimer }: Props) {
       draft.routinesUpdatedAt = Date.now();
     });
 
+  // 타이머 값은 타이머를 시작한 날짜의 기록에만 쓴다 (과거 기록 덮어쓰기 방지)
+  const timerSec = workoutTimer.date === date ? workoutTimer.elapsedSec : 0;
+  const durationManual = !!workout?.durationManual;
+  const durationSec = durationManual ? workout!.durationSec : timerSec || workout?.durationSec || 0;
+
   const finish = async () => {
     mutate((w) => {
       w.completed = true;
-      if (workoutTimer.elapsedSec > 0) w.durationSec = workoutTimer.elapsedSec;
+      if (!w.durationManual && timerSec > 0) w.durationSec = timerSec;
       w.note = noteValue.trim();
     });
-    workoutTimer.pause();
-    restTimer.skip();
+    if (workoutTimer.date === date) {
+      workoutTimer.pause();
+      restTimer.skip();
+    }
     // state 반영 후 push
     await new Promise((r) => setTimeout(r, 50));
     await push();
@@ -263,6 +272,27 @@ export function WorkoutTab({ workoutTimer, restTimer, cardioTimer }: Props) {
             />
           </Card>
 
+          <DurationEditor
+            key={`duration-${key}`}
+            minutes={Math.round(durationSec / 60)}
+            manual={durationManual}
+            onUseTimer={
+              timerSec > 0
+                ? () =>
+                    mutate((w) => {
+                      w.durationManual = false;
+                      w.durationSec = timerSec;
+                    })
+                : undefined
+            }
+            onChange={(min) =>
+              mutate((w) => {
+                w.durationSec = min * 60;
+                w.durationManual = true;
+              })
+            }
+          />
+
           <button
             type="button"
             onClick={finish}
@@ -270,7 +300,7 @@ export function WorkoutTab({ workoutTimer, restTimer, cardioTimer }: Props) {
             className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-green-500 text-lg font-black text-zinc-950 shadow-lg shadow-green-500/20 active:scale-[0.98] disabled:opacity-60"
           >
             <CloudUpload size={22} />
-            {sync.status === 'syncing' ? '저장 중…' : '운동 완료 & GitHub 저장'}
+            {sync.status === 'syncing' ? '저장 중…' : workout?.completed ? '수정 내용 GitHub 저장' : '운동 완료 & GitHub 저장'}
           </button>
         </>
       )}
