@@ -1,0 +1,118 @@
+export type DayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'weekend';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  isMain?: boolean;
+  sets: number;
+  repRange: [number, number];
+  restSec: number;
+  memo: string;
+}
+
+export interface Routine {
+  day: DayKey;
+  title: string;
+  exercises: Exercise[];
+  /** 수요일 가슴 근육통 대체 모드 */
+  altTitle?: string;
+  altExercises?: Exercise[];
+}
+
+export type Rir = 0 | 1 | 2 | 3;
+
+export interface SetLog {
+  kg: number;
+  reps: number;
+  rir: Rir | null;
+  done: boolean;
+}
+
+export interface ExerciseLog {
+  exerciseId: string;
+  name: string;
+  isMain: boolean;
+  sets: SetLog[];
+}
+
+export interface WorkoutLog {
+  /** `${date}:${day}` */
+  key: string;
+  date: string; // YYYY-MM-DD
+  day: DayKey;
+  altMode: boolean;
+  exercises: Record<string, ExerciseLog>;
+  durationSec: number;
+  note: string;
+  completed: boolean;
+  cardioDone: boolean;
+  updatedAt: number;
+}
+
+export type LunchProtein = 'tuna' | 'tofu' | 'egg';
+
+export interface DietLog {
+  breakfast: boolean;
+  eggsToDinner: boolean;
+  lunch: boolean;
+  lunchProtein: LunchProtein | null;
+  snack: boolean;
+  preWorkout: boolean;
+  dinner: boolean;
+  beefSwap: boolean;
+}
+
+export interface HabitLog {
+  creatine: boolean;
+  water: boolean;
+  steps: boolean;
+  vacuum: boolean;
+}
+
+export interface DailyLog {
+  date: string;
+  weight?: number;
+  sleep?: number;
+  waist?: number;
+  diet: DietLog;
+  habits: HabitLog;
+  updatedAt: number;
+}
+
+export interface Baseline {
+  height: number;
+  weight: number;
+  smm: number;
+  bfm: number;
+  pbf: number;
+}
+
+export interface Target {
+  weight: number;
+  pbf: number;
+}
+
+export interface AppData {
+  version: 1;
+  routines: Record<DayKey, Routine>;
+  routinesUpdatedAt: number;
+  workouts: Record<string, WorkoutLog>;
+  daily: Record<string, DailyLog>;
+  updatedAt: number;
+}
+
+export interface GitHubConfig {
+  owner: string;
+  repo: string;
+  path: string;
+  token: string;
+  branch?: string;
+}
+
+export type SyncStatus = 'idle' | 'syncing' | 'ok' | 'error';
+
+export interface SyncState {
+  status: SyncStatus;
+  lastSyncAt: number | null;
+  message: string;
+}
